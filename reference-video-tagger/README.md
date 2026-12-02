@@ -34,3 +34,6 @@ Streamlit opens the app in your browser. The first analysis downloads the pretra
 The app uses a pretrained image model to compare each sampled frame with your examples. It assigns at most one tag per sampled frame. For best results, use examples with framing similar to the video and a clearly visible subject. Small objects and brief appearances are easier to miss.
 
 **Unclear** means the best example match fell below the similarity threshold or two tags scored too closely. The scores measure visual similarity. The defaults are adjustable in **Matching settings** so you can evaluate them on your own clips.
+
+
+Open: .\.venv\Scripts\python.exe -m streamlit run app.py
