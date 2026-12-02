@@ -4,8 +4,6 @@ Add your own tags with example images, analyze a video, and review frames the ap
 
 ## Run in VS Code
 
-Unzip the project, open the `reference-video-tagger` folder in VS Code, and open its integrated terminal. Use 64-bit Python 3.12 and run these commands in Windows PowerShell.
-
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
