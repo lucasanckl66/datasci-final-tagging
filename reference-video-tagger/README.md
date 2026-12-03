@@ -34,4 +34,6 @@ The app uses a pretrained image model to compare each sampled frame with your ex
 **Unclear** means the best example match fell below the similarity threshold or two tags scored too closely. The scores measure visual similarity. The defaults are adjustable in **Matching settings** so you can evaluate them on your own clips.
 
 
-Open: .\.venv\Scripts\python.exe -m streamlit run app.py
+Open: 
+cd "$env:USERPROFILE\Documents\GitHub\datasci-final-tagging\reference-video-tagger"
+.\.venv\Scripts\python.exe -m streamlit run app.py
