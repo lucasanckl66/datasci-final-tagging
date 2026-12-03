@@ -1,4 +1,5 @@
 import csv
+import hashlib
 from collections import Counter, defaultdict
 from io import StringIO
 from pathlib import Path
@@ -10,6 +11,8 @@ from tagger import UNCLEAR, ExampleStore, ImageEncoder, analyze_video, reference
 
 
 EXAMPLES_PATH = Path(__file__).resolve().parent / ".tagger-data" / "examples.sqlite3"
+DEFAULT_AUTO_TAG_CUTOFF = 80
+DEFAULT_REVIEW_CUTOFF = 30
 
 
 @st.cache_resource
@@ -63,9 +66,11 @@ def manage_examples(store, groups):
 
 def tag_video(examples):
     left, right = st.columns([3, 2], gap="large")
+    clip_key = None
     with left:
         uploaded = st.file_uploader("Video file", type=["mp4", "mov", "webm"], key="video_file")
         if uploaded is not None:
+            clip_key = (uploaded.name, hashlib.sha256(uploaded.getbuffer()).digest())
             st.video(uploaded.getvalue(), format={".mov": "video/quicktime", ".webm": "video/webm"}.get(
                 Path(uploaded.name).suffix.lower(), "video/mp4"
             ))
@@ -74,42 +79,50 @@ def tag_video(examples):
         with st.expander("Matching settings"):
             minimum_similarity = st.slider("Minimum similarity", 0.0, 1.0, 0.70, 0.01)
             minimum_margin = st.slider("Minimum lead over the next tag", 0.01, 0.50, 0.08, 0.01)
-            st.caption("A frame goes to human review if its best match is too weak or the top two tags are too close.")
+            st.caption("A frame is marked Unclear if its best match is too weak or the top two tags are too close.")
+        with st.expander("Clip result cutoffs"):
+            st.slider("Overall tag cutoff (%)", 0, 100, DEFAULT_AUTO_TAG_CUTOFF, key="clip_auto_tag_cutoff")
+            st.slider("Review cutoff (%)", 0, 100, DEFAULT_REVIEW_CUTOFF, key="clip_review_cutoff")
+            st.caption("Results below the review cutoff require review. Results between the cutoffs are tentative.")
 
         if not examples:
             st.info("Save at least one tag with example images to start.")
-        if not st.button("Analyze video", type="primary", disabled=not examples or uploaded is None):
+        analyze = st.button("Analyze video", type="primary", disabled=not examples or uploaded is None)
+        if uploaded is None:
             return
+        if analyze:
+            with st.status("Preparing the image model…", expanded=True) as status:
+                try:
+                    st.write("The first analysis downloads the model weights.")
+                    encoder = load_encoder()
+                    bank = reference_bank(examples, encoder)
+                    counter = st.empty()
+                    status.update(label="Analyzing sampled frames…")
+                    predictions = analyze_video(
+                        uploaded.getvalue(), interval, bank, encoder, minimum_similarity, minimum_margin,
+                        update=lambda count: counter.write(f"Analyzed {count} frames."),
+                    )
+                except (av.error.FFmpegError, OSError, RuntimeError, ValueError) as error:
+                    st.error(str(error))
+                    status.update(label="Could not analyze the video", state="error")
+                    return
 
-        with st.status("Preparing the image model…", expanded=True) as status:
-            try:
-                st.write("The first analysis downloads the model weights.")
-                encoder = load_encoder()
-                bank = reference_bank(examples, encoder)
-                counter = st.empty()
-                status.update(label="Analyzing sampled frames…")
-                predictions = analyze_video(
-                    uploaded.getvalue(), interval, bank, encoder, minimum_similarity, minimum_margin,
-                    update=lambda count: counter.write(f"Analyzed {count} frames."),
-                )
-            except (av.error.FFmpegError, OSError, RuntimeError, ValueError) as error:
-                st.error(str(error))
-                status.update(label="Could not analyze the video", state="error")
-                return
+                st.session_state.analysis = {
+                    "id": st.session_state.get("analysis", {}).get("id", 0) + 1,
+                    "clip_key": clip_key,
+                    "name": uploaded.name,
+                    "predictions": predictions,
+                    "labels": list(bank),
+                    "reviews": {},
+                    "interval": interval,
+                    "minimum_similarity": minimum_similarity,
+                    "minimum_margin": minimum_margin,
+                }
+                status.update(label=f"Analysis complete · {len(predictions)} frames", state="complete", expanded=False)
 
-            st.session_state.analysis = {
-                "id": st.session_state.get("analysis", {}).get("id", 0) + 1,
-                "name": uploaded.name,
-                "predictions": predictions,
-                "labels": list(bank),
-                "reviews": {},
-                "interval": interval,
-                "minimum_similarity": minimum_similarity,
-                "minimum_margin": minimum_margin,
-            }
-            pending = sum(item.tag == UNCLEAR for item in predictions)
-            status.update(label=f"Analysis complete · {len(predictions)} frames · {pending} need review", state="complete")
-            st.write("Open the Review tab to see the results.")
+        run = st.session_state.get("analysis")
+        if run is not None and run.get("clip_key") == clip_key:
+            show_clip_summary(results_rows(run))
 
 
 def results_rows(run):
@@ -150,7 +163,13 @@ def make_csv(rows):
     return output.getvalue().encode("utf-8-sig")
 
 
-def show_clip_summary(rows):
+def show_clip_summary(rows, details=False):
+    auto_tag_cutoff = st.session_state.get("clip_auto_tag_cutoff", DEFAULT_AUTO_TAG_CUTOFF)
+    review_cutoff = st.session_state.get("clip_review_cutoff", DEFAULT_REVIEW_CUTOFF)
+    if review_cutoff > auto_tag_cutoff:
+        st.error("Set the review cutoff at or below the overall tag cutoff to see the clip result.")
+        return
+
     support = Counter()
     weighted_support = Counter()
     accepted = Counter()
@@ -178,22 +197,23 @@ def show_clip_summary(rows):
 
     leaders = weighted_support.most_common(2)
     tag, weighted_votes = leaders[0]
-    if len(leaders) == 2 and weighted_votes == leaders[1][1]:
-        st.warning("Overall tag · Unclear. Multiple tags tied in the weighted vote.")
-        return
+    vote_share = weighted_votes / total_weight
+    tied = len(leaders) == 2 and weighted_votes == leaders[1][1]
+    if weighted_votes * 100 < review_cutoff * total_weight:
+        st.warning(f"Clip needs human review · {vote_share:.1%} agreement for the leading tag")
+    elif tied:
+        st.info(f"Tentative result · Tags tied at {vote_share:.1%} weighted agreement")
+    elif weighted_votes * 100 >= auto_tag_cutoff * total_weight:
+        st.success(f"Overall tag · {labels[tag]} · {vote_share:.1%} weighted agreement")
+    else:
+        st.info(f"Tentative tag · {labels[tag]} · {vote_share:.1%} weighted agreement")
 
-    votes = support[tag]
-    with st.container(border=True):
-        st.metric("Most likely tag", labels[tag])
+    if details and not tied:
         st.caption(
-            f"Counted for {votes} of {len(rows)} sampled frames · {weighted_votes / total_weight:.1%} of weighted votes. "
+            f"{labels[tag]} counted for {support[tag]} of {len(rows)} frames. "
+            f"{accepted[tag]} passed the frame checks or were confirmed in Review. "
             "Later samples count up to twice as much as the first."
         )
-        if votes * 2 > len(rows) and weighted_votes * 2 > total_weight:
-            st.success(f"Overall tag · {labels[tag]} · Confident by frame vote")
-        else:
-            st.warning("Overall tag · Unclear. The leading tag needs a majority of frames and weighted votes.")
-        st.caption(f"Frames that passed the matching checks or were confirmed in Review for this tag · {accepted[tag]}")
 
 
 def review_results(run):
@@ -204,16 +224,13 @@ def review_results(run):
     rows = results_rows(run)
     pending = [index for index, row in enumerate(rows) if row["needs_human_review"]]
     st.subheader(run["name"])
-    show_clip_summary(rows)
+    show_clip_summary(rows, details=True)
     metrics = st.columns(3)
     metrics[0].metric("Sampled frames", len(rows))
-    metrics[1].metric("Needs human review", len(pending))
+    metrics[1].metric("Unclear frames", len(pending))
     metrics[2].metric("Reviewed", len(run["reviews"]))
-    if pending:
-        st.warning("Review the frames marked Unclear and choose a tag or mark them as having no matching tag.")
-
-    scope = st.radio("Frames to show", ["Needs review", "All frames"], horizontal=True, key=f"scope_{run['id']}")
-    options = pending if scope == "Needs review" else list(range(len(rows)))
+    scope = st.radio("Frames to show", ["Unclear frames", "All frames"], horizontal=True, key=f"scope_{run['id']}")
+    options = pending if scope == "Unclear frames" else list(range(len(rows)))
     if options:
         selected = st.selectbox(
             "Select a frame",
@@ -258,7 +275,7 @@ def review_results(run):
                 del run["reviews"][selected]
                 st.rerun()
     else:
-        st.success("No frames are waiting for human review.")
+        st.info("There are no unclear frames in this clip.")
 
     st.dataframe(
         [{"Time (s)": row["timestamp_seconds"], "Tag": row["tag"] or "—", "Status": row["status"],
