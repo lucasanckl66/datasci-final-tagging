@@ -1,5 +1,5 @@
 import csv
-from collections import defaultdict
+from collections import Counter, defaultdict
 from io import StringIO
 from pathlib import Path
 
@@ -150,6 +150,41 @@ def make_csv(rows):
     return output.getvalue().encode("utf-8-sig")
 
 
+def show_clip_summary(rows):
+    support = Counter()
+    accepted = Counter()
+    labels = {}
+    for row in rows:
+        tentative = row["needs_human_review"]
+        label = row["closest_tag"] if tentative else row["tag"]
+        if not label:
+            continue
+        key = label.casefold()
+        labels.setdefault(key, label)
+        support[key] += 1
+        if not tentative:
+            accepted[key] += 1
+
+    if not support:
+        st.info("Overall tag · No matching tag")
+        return
+
+    leaders = support.most_common(2)
+    tag, votes = leaders[0]
+    if len(leaders) == 2 and votes == leaders[1][1]:
+        st.warning(f"Overall tag · Unclear. Multiple tags tied at {votes} of {len(rows)} sampled frames.")
+        return
+
+    with st.container(border=True):
+        st.metric("Most likely tag", labels[tag])
+        st.caption(
+            f"Supported by {votes} of {len(rows)} sampled frames, including {accepted[tag]} "
+            "that passed the frame checks or were confirmed in Review."
+        )
+        if accepted[tag] * 2 <= len(rows):
+            st.warning("Overall tag · Unclear. The leading tag needs accepted support from more than half of the sampled frames.")
+
+
 def review_results(run):
     if run is None:
         st.info("Analyze a video to see timestamped tags and the review queue.")
@@ -158,6 +193,7 @@ def review_results(run):
     rows = results_rows(run)
     pending = [index for index, row in enumerate(rows) if row["needs_human_review"]]
     st.subheader(run["name"])
+    show_clip_summary(rows)
     metrics = st.columns(3)
     metrics[0].metric("Sampled frames", len(rows))
     metrics[1].metric("Needs human review", len(pending))
