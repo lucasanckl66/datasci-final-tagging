@@ -152,9 +152,15 @@ def make_csv(rows):
 
 def show_clip_summary(rows):
     support = Counter()
+    weighted_support = Counter()
     accepted = Counter()
     labels = {}
-    for row in rows:
+    base_weight = max(1, len(rows) - 1)
+    total_weight = 0
+    for index, row in enumerate(rows):
+        # Weights grow from 1x to 2x in sample order, using integer votes.
+        weight = base_weight + index
+        total_weight += weight
         tentative = row["needs_human_review"]
         label = row["closest_tag"] if tentative else row["tag"]
         if not label:
@@ -162,6 +168,7 @@ def show_clip_summary(rows):
         key = label.casefold()
         labels.setdefault(key, label)
         support[key] += 1
+        weighted_support[key] += weight
         if not tentative:
             accepted[key] += 1
 
@@ -169,20 +176,24 @@ def show_clip_summary(rows):
         st.info("Overall tag · No matching tag")
         return
 
-    leaders = support.most_common(2)
-    tag, votes = leaders[0]
-    if len(leaders) == 2 and votes == leaders[1][1]:
-        st.warning(f"Overall tag · Unclear. Multiple tags tied at {votes} of {len(rows)} sampled frames.")
+    leaders = weighted_support.most_common(2)
+    tag, weighted_votes = leaders[0]
+    if len(leaders) == 2 and weighted_votes == leaders[1][1]:
+        st.warning("Overall tag · Unclear. Multiple tags tied in the weighted vote.")
         return
 
+    votes = support[tag]
     with st.container(border=True):
         st.metric("Most likely tag", labels[tag])
         st.caption(
-            f"Supported by {votes} of {len(rows)} sampled frames, including {accepted[tag]} "
-            "that passed the frame checks or were confirmed in Review."
+            f"Counted for {votes} of {len(rows)} sampled frames · {weighted_votes / total_weight:.1%} of weighted votes. "
+            "Later samples count up to twice as much as the first."
         )
-        if accepted[tag] * 2 <= len(rows):
-            st.warning("Overall tag · Unclear. The leading tag needs accepted support from more than half of the sampled frames.")
+        if votes * 2 > len(rows) and weighted_votes * 2 > total_weight:
+            st.success(f"Overall tag · {labels[tag]} · Confident by frame vote")
+        else:
+            st.warning("Overall tag · Unclear. The leading tag needs a majority of frames and weighted votes.")
+        st.caption(f"Frames that passed the matching checks or were confirmed in Review for this tag · {accepted[tag]}")
 
 
 def review_results(run):
