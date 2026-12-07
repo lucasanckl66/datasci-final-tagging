@@ -38,6 +38,8 @@ Open:
 cd "$env:USERPROFILE\Documents\GitHub\datasci-final-tagging\reference-video-tagger"
 .\.venv\Scripts\python.exe -m streamlit run app.py
 
+Streamlit link: https://lucasantagging.streamlit.app/
+
 # TwelveLabs
 
 Prompt used: Based only on the visible Squad gameplay, classify the main subject of this clip. Return exactly one label: Tank, IFV/APC, Infantry, Light vehicle, or Unclear. Use Unclear if you can’t confidently identify the main subject.
