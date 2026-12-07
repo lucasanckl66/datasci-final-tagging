@@ -172,27 +172,26 @@ def show_clip_summary(rows, details=False):
 
     support = Counter()
     weighted_support = Counter()
-    accepted = Counter()
     labels = {}
     base_weight = max(1, len(rows) - 1)
     total_weight = 0
     for index, row in enumerate(rows):
+        label = row["tag"]
+        if row["needs_human_review"] or not label:
+            continue
         # Weights grow from 1x to 2x in sample order, using integer votes.
         weight = base_weight + index
         total_weight += weight
-        tentative = row["needs_human_review"]
-        label = row["closest_tag"] if tentative else row["tag"]
-        if not label:
-            continue
         key = label.casefold()
         labels.setdefault(key, label)
         support[key] += 1
         weighted_support[key] += weight
-        if not tentative:
-            accepted[key] += 1
 
     if not support:
-        st.info("Overall tag · No matching tag")
+        if any(row["needs_human_review"] for row in rows):
+            st.warning(f"Overall tag · Unclear. 0 of {len(rows)} sampled frames qualified to vote.")
+        else:
+            st.info("Overall tag · No matching tag")
         return
 
     leaders = weighted_support.most_common(2)
@@ -208,10 +207,11 @@ def show_clip_summary(rows, details=False):
     else:
         st.info(f"Tentative tag · {labels[tag]} · {vote_share:.1%} weighted agreement")
 
+    frames_voted = sum(support.values())
+    st.caption(f"{frames_voted} of {len(rows)} sampled frames voted.")
     if details and not tied:
         st.caption(
-            f"{labels[tag]} counted for {support[tag]} of {len(rows)} frames. "
-            f"{accepted[tag]} passed the frame checks or were confirmed in Review. "
+            f"{labels[tag]} received {support[tag]} of {frames_voted} frame votes. "
             "Later samples count up to twice as much as the first."
         )
 

@@ -44,3 +44,26 @@ Streamlit link: https://lucasantagging.streamlit.app/
 
 Prompt used: Based only on the visible Squad gameplay, classify the main subject of this clip. Return exactly one label: Tank, IFV/APC, Infantry, Light vehicle, or Unclear. Use Unclear if you can’t confidently identify the main subject.
 https://playground.twelvelabs.io/analyze
+
+# Results 
+
+Results for the videos used
+
+## Vibe-coded tagging software
+Minimum similarity used: 0.70
+Minimum lead used: 0.08
+Seconds between samples: 0.40
+- ifv.mp4: Tentative tag · Tank · 58.7% weighted agreement
+- ifv1.mp4: Tentative tag · light vehicle · 56.8% weighted agreement, Runner-up · IFV/APC (0.018 behind)
+- ifv2.mp4: Overall tag · Tank · 83.9% weighted agreement
+- inf.mp4: Tentative tag · IFV/APC · 44.7% weighted agreement, Runner-up · Infantry (0.040 behind)
+- inf1.mp4: Tentative tag · Tank · 62.1% weighted agreement
+- inf2.mp4: Tentative tag · Tank · 51.5% weighted agreement
+- lightvic.mp4: Tentative tag · Tank · 48.4% weighted agreement
+- lightvic1.mp4: Tentative tag · Tank · 75.8% weighted agreement, Runner-up · light vehicle (0.018 behind)
+- lightvic2.mp4: Overall tag · light vehicle · 93.2% weighted agreement
+- lightvic3.mp4: Tentative tag · light vehicle · 71.7% weighted agreement
+- lightvic4.mp4: Closest tag · Tank (0.697 similarity), Runner-up · light vehicle (0.045 behind)
+- lightvic5.mp4: Tentative tag · light vehicle · 44.3% weighted agreement
+- tank.mp4: Overall tag · Tank · 81.3% weighted agreement
+- tank1.mp4: Overall tag · light vehicle · 81.5% weighted agreement
