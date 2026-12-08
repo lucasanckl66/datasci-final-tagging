@@ -51,19 +51,49 @@ Results for the videos used
 
 ## Vibe-coded tagging software
 Minimum similarity used: 0.70
-Minimum lead used: 0.08
-Seconds between samples: 0.40
-- ifv.mp4: Tentative tag · Tank · 58.7% weighted agreement
-- ifv1.mp4: Tentative tag · light vehicle · 56.8% weighted agreement, Runner-up · IFV/APC (0.018 behind)
-- ifv2.mp4: Overall tag · Tank · 83.9% weighted agreement
-- inf.mp4: Tentative tag · IFV/APC · 44.7% weighted agreement, Runner-up · Infantry (0.040 behind)
-- inf1.mp4: Tentative tag · Tank · 62.1% weighted agreement
-- inf2.mp4: Tentative tag · Tank · 51.5% weighted agreement
-- lightvic.mp4: Tentative tag · Tank · 48.4% weighted agreement
-- lightvic1.mp4: Tentative tag · Tank · 75.8% weighted agreement, Runner-up · light vehicle (0.018 behind)
-- lightvic2.mp4: Overall tag · light vehicle · 93.2% weighted agreement
-- lightvic3.mp4: Tentative tag · light vehicle · 71.7% weighted agreement
-- lightvic4.mp4: Closest tag · Tank (0.697 similarity), Runner-up · light vehicle (0.045 behind)
-- lightvic5.mp4: Tentative tag · light vehicle · 44.3% weighted agreement
-- tank.mp4: Overall tag · Tank · 81.3% weighted agreement
-- tank1.mp4: Overall tag · light vehicle · 81.5% weighted agreement
+Minimum lead used: 0.04
+Seconds between samples: 0.25
+- ifv.mp4: Overall tag · Tank · 100.0% weighted agreement
+- ifv1.mp4: Tentative tag · Tank · 75.6% weighted agreement
+- ifv2.mp4: Overall tag · Unclear. 0 of 26 sampled frames qualified to vote, Closest tag · IFV/APC (0.590 similarity)
+- ifv3.mp4: Overall tag · Unclear. 0 of 32 sampled frames qualified to vote, Closest tag · IFV/APC (0.373 similarity)
+- inf.mp4: Overall tag · light vehicle · 100.0% weighted agreement, Runner-up · Infantry (0.040 behind)
+- inf1.mp4: Overall tag · Unclear. 0 of 4 sampled frames qualified to vote, Closest tag · Infantry (0.589 similarity)
+- inf2.mp4: Overall tag · IFV/APC · 100.0% weighted agreement
+- inf3.mp4: Overall tag · Unclear. 0 of 8 sampled frames qualified to vote, Closest tag · Tank (0.609 similarity)
+- inf4.mp4: Overall tag · Unclear. 0 of 17 sampled frames qualified to vote, Closest tag · Infantry (0.685 similarity)
+- inf5.mp4: Overall tag · Unclear. 0 of 11 sampled frames qualified to vote, Closest tag · Infantry (0.648 similarity)
+- lightvic.mp4: Overall tag · Unclear. 0 of 29 sampled frames qualified to vote, Closest tag · Tank (0.638 similarity)
+- lightvic2.mp4: Overall tag · light vehicle · 100.0% weighted agreement
+- lightvic3.mp4: Overall tag · light vehicle · 100.0% weighted agreement
+- lightvic4.mp4: Overall tag · Unclear. 0 of 31 sampled frames qualified to vote, Closest tag · Tank (0.697 similarity), Runner-up · light vehicle (0.045 behind)
+- lightvic5.mp4: Overall tag · Unclear. 0 of 46 sampled frames qualified to vote, Closest tag · IFV/APC (0.532 similarity)
+- tank.mp4: Overall tag · Tank · 100.0% weighted agreement
+- tank1.mp4: Overall tag · Unclear. 0 of 51 sampled frames qualified to vote, Closest tag · Tank (0.617 similarity)
+- tank2.mp4: Overall tag · Unclear. 0 of 27 sampled frames qualified to vote, Closest tag · light vehicle (0.555 similarity)
+- tank3.mp4: Overall tag · Unclear. 0 of 11 sampled frames qualified to vote, Closest tag · IFV/APC (0.530 similarity)
+- tank4.mp4: Overall tag · Unclear. 0 of 40 sampled frames qualified to vote, Closest tag · light vehicle (0.556 similarity)
+- tank5.mp4: Overall tag · Unclear. 0 of 68 sampled frames qualified to vote, Closest tag · Tank (0.517 similarity)
+
+## TwelveLabs (Pegasus 1.6)
+- ifv.mp4: IFV/APC
+- ifv1.mp4: IFV/APC 
+- ifv2.mp4: Tank
+- ifv3.mp4: IFV/APC
+- inf.mp4: Tank
+- inf1.mp4: Unclear
+- inf2.mp4: Infantry
+- inf3.mp4: Tank
+- inf4.mp4: Tank
+- inf5.mp4: Infantry
+- lightvic.mp4: Light vehicle
+- lightvic2.mp4: IFV/APC
+- lightvic3.mp4: Light vehicle or IFV/APC
+- lightvic4.mp4: Light vehicle
+- lightvic5.mp4: IFV/APC
+- tank.mp4: Tank
+- tank1.mp4: Tank
+- tank2.mp4: Tank
+- tank3.mp4: Tank
+- tank4.mp4: Tank
+- tank5.mp4: Tank
